@@ -76,6 +76,7 @@ label.check input{width:20px;height:20px;flex:none}
 .shopbtn .lk{font-size:12px;color:var(--muted);font-weight:500;flex:none}
 .shopbtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .code{font-family:var(--mono);font-weight:700;font-size:24px;letter-spacing:.06em;text-align:center;background:var(--bg);border:1px dashed var(--accent);border-radius:12px;padding:16px 8px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#expChips{flex-wrap:wrap}
 #rcInput{font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
 .banner{background:var(--paper);border:1px solid var(--minus);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .banner p{margin:0;font-size:13px;flex:1 1 200px}
@@ -177,6 +178,7 @@ details.set .stack{margin-top:10px}
       <label>Tên cửa hàng<input id="newName" maxlength="60" placeholder="VD: Tạp hoá Minh Anh – Ansan"></label>
       <label>Mật khẩu (ít nhất 4 ký tự)<input id="newPw" type="password" autocomplete="new-password"></label>
       <label>Nhập lại mật khẩu<input id="newPw2" type="password" autocomplete="new-password"></label>
+      <label>Cửa hàng ở đâu?<select id="newCur"><option value="KRW">Hàn Quốc · tính bằng Won ₩</option><option value="VND">Việt Nam · tính bằng Đồng ₫</option></select></label>
       <p class="warn">Dữ liệu được mã hoá. Quên cả mật khẩu lẫn mã khôi phục thì không ai mở lại được, kể cả người làm app.</p>
       <button class="btn" type="submit" id="createBtn">Tạo cửa hàng</button>
       <p class="err" id="createErr" role="alert"></p>
@@ -227,13 +229,20 @@ details.set .stack{margin-top:10px}
   <!-- TỔNG QUAN -->
   <section id="tab-home" class="stack">
     <div class="kpis">
-      <div class="kpi wide"><div class="k">Tiền đang nằm trong kho (재고자산)</div><div class="v num" id="kValue">0 ₩</div><div class="h">Tính theo giá nhập của hàng còn lại</div></div>
+      <div class="kpi wide"><div class="k" id="kValueLbl">Tiền đang nằm trong kho (재고자산)</div><div class="v num" id="kValue">0 ₩</div><div class="h">Tính theo giá nhập của hàng còn lại</div></div>
       <div class="kpi"><div class="k">Số mặt hàng</div><div class="v num" id="kItems">0</div></div>
       <div class="kpi"><div class="k">Cần nhập thêm</div><div class="v num" id="kLow">0</div></div>
       <div class="kpi"><div class="k">Bán tháng này</div><div class="v num" id="kRev">0</div><div class="h" id="kRevH">Doanh thu</div></div>
-      <div class="kpi"><div class="k">Lãi gộp tháng này</div><div class="v num" id="kGross">0</div><div class="h">Doanh thu − giá vốn (매출원가)</div></div>
+      <div class="kpi"><div class="k">Lãi gộp tháng này</div><div class="v num" id="kGross">0</div><div class="h" id="kGrossH">Doanh thu − giá vốn (매출원가)</div></div>
+      <div class="kpi"><div class="k">Chi phí khác tháng này</div><div class="v num minus" id="kExp">0</div><div class="h">Vận chuyển, thuê, điện nước…</div></div>
+      <div class="kpi"><div class="k">Lãi sau chi phí</div><div class="v num" id="kNet">0</div><div class="h">Lãi gộp − chi phí khác</div></div>
     </div>
 
+    <section class="card stack" id="vatCard" hidden>
+      <h2 id="vatTitle">VAT quý này</h2>
+      <ul class="list" id="vatList"></ul>
+      <p class="legend">VAT không phải tiền lãi hay lỗ của cửa hàng: tiền thu hộ từ khách sẽ nộp lại, tiền đã trả khi nhập hàng được trừ khi khai thuế. Đây là số ước tính để bạn theo dõi, số chính xác do kế toán (세무사) tính.</p>
+    </section>
     <section class="card stack">
       <div class="headrow"><h2>Sắp hết hàng</h2><button type="button" class="ghost" id="expOrder">Tải danh sách cần nhập</button></div>
       <ul class="list" id="lowList"></ul>
@@ -272,8 +281,8 @@ details.set .stack{margin-top:10px}
         </label>
         <label class="check" id="itTaxWrap" hidden><input type="checkbox" id="itTaxFree"> Hàng miễn VAT (rau, củ, trái cây tươi chưa chế biến…)</label>
         <div class="row">
-          <label>Giá nhập (₩)<input id="itCost" inputmode="numeric" placeholder="0"></label>
-          <label>Giá bán (₩)<input id="itPrice" inputmode="numeric" placeholder="0"></label>
+          <label><span>Giá nhập (<span class="sym">₩</span>)</span><input id="itCost" inputmode="numeric" placeholder="0"></label>
+          <label><span>Giá bán (<span class="sym">₩</span>)</span><input id="itPrice" inputmode="numeric" placeholder="0"></label>
         </div>
         <div class="row">
           <label>Báo khi còn dưới<input id="itMin" inputmode="decimal" placeholder="VD: 10"></label>
@@ -322,8 +331,8 @@ details.set .stack{margin-top:10px}
           <label>Số lượng<input id="mvQty" inputmode="decimal" placeholder="0"></label>
           <label id="mvPriceLbl">Giá nhập / 1 đơn vị (₩)<input id="mvPrice" inputmode="numeric" placeholder="0"></label>
         </div>
-        <label class="check" id="mvVatWrap" hidden><input type="checkbox" id="mvInclVat"> Giá này đã gồm VAT 10% (app tự trừ ra)</label>
-        <label id="mvExtraWrap">Chi phí thêm cho cả lô (₩, không bắt buộc)<input id="mvExtra" inputmode="numeric" placeholder="Vận chuyển, 관세, phí thông quan…"></label>
+        <label class="check" id="mvVatWrap" hidden><input type="checkbox" id="mvInclVat"> Giá này đã gồm VAT <span class="vatpct">10</span>% (app tự trừ ra)</label>
+        <label id="mvExtraWrap"><span>Chi phí thêm cho cả lô (<span class="sym">₩</span>, không bắt buộc)</span><input id="mvExtra" inputmode="numeric" placeholder="Vận chuyển, 관세, phí thông quan…"></label>
         <div class="row">
           <label>Ngày<input id="mvDate" type="date"></label>
           <label id="mvExpWrap">Hạn dùng (nếu có)<input id="mvExp" type="date"></label>
@@ -332,6 +341,21 @@ details.set .stack{margin-top:10px}
         <p class="legend" id="mvPreview"></p>
         <button class="btn" type="submit" id="mvSave" disabled>Ghi lại</button>
       </form>
+    </section>
+    <section class="card">
+      <form id="expForm" class="stack" autocomplete="off">
+        <h2>Chi phí khác</h2>
+        <p class="legend">Tiền vận chuyển của cả chuyến hàng, thuế nhập khẩu, tiền thuê, điện nước, lương… Ghi một lần cho cả khoản, không cần chia cho từng món. Khoản này trừ vào "Lãi sau chi phí".</p>
+        <div class="chips" id="expChips" role="group" aria-label="Loại chi phí"></div>
+        <div class="row">
+          <label><span>Số tiền (<span class="sym">₩</span>)</span><input id="exAmt" inputmode="numeric" placeholder="0"></label>
+          <label>Ngày<input id="exDate" type="date"></label>
+        </div>
+        <label>Ghi chú (không bắt buộc)<input id="exNote" maxlength="120" placeholder="VD: ship lô hàng 28/11 từ TP.HCM"></label>
+        <p class="legend" id="exVatHint" hidden>Cửa hàng đang tính VAT: nếu có hoá đơn thuế, ghi số tiền chưa VAT.</p>
+        <button class="btn" type="submit" id="exSave" disabled>Ghi chi phí</button>
+      </form>
+      <ul class="list" id="expList" style="margin-top:8px"></ul>
     </section>
     <section class="card stack">
       <h2>Lịch sử nhập · bán</h2>
@@ -367,10 +391,18 @@ details.set .stack{margin-top:10px}
       </form>
     </details>
     <details class="set">
-      <summary>Thuế VAT (부가세)</summary>
+      <summary>Đơn vị tiền</summary>
       <div class="stack">
-        <label class="check"><input type="checkbox" id="setVat"> Cửa hàng tính VAT 10% (법인 hoặc 일반과세자)</label>
-        <p class="legend">Khi bật: giá bán ghi đúng số tiền khách trả (đã gồm VAT), app tự tách VAT ra để tính doanh thu và lãi gộp thật. Giá nhập ghi giá chưa VAT. Mặt hàng miễn VAT (rau củ tươi…) đánh dấu riêng trong phần sửa mặt hàng.</p>
+        <label>Cửa hàng này tính bằng<select id="setCur"><option value="KRW">Won ₩ (Hàn Quốc)</option><option value="VND">Đồng ₫ (Việt Nam)</option></select></label>
+        <p class="legend">Chỉ đổi ký hiệu tiền. App không quy đổi các số đã ghi, nên chỉ nên đổi khi cửa hàng còn trống hoặc lỡ chọn nhầm.</p>
+      </div>
+    </details>
+    <details class="set">
+      <summary>Thuế VAT</summary>
+      <div class="stack">
+        <label class="check"><input type="checkbox" id="setVat"> Cửa hàng tính VAT <span id="vatWho">(부가세 · 법인 hoặc 일반과세자)</span></label>
+        <label>Mức VAT (%)<input id="setVatRate" inputmode="decimal" placeholder="10"></label>
+        <p class="legend">Khi bật: giá bán ghi đúng số tiền khách trả (đã gồm VAT), app tự tách VAT ra để tính doanh thu và lãi gộp thật. Giá nhập ghi giá chưa VAT. Mặt hàng miễn VAT (rau củ tươi…) đánh dấu riêng trong phần sửa mặt hàng. Mức VAT nên hỏi lại kế toán của cửa hàng.</p>
       </div>
     </details>
     <details class="set">
@@ -410,9 +442,14 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const dmy=s=>{const [y,m,d]=(s||"").split("-");return d?d+"/"+m+"/"+y:""};
 const daysTo=s=>Math.round((new Date(s+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000);
 
-let items=[], moves=[], settings={vat:false,rate:0}, cur=null, C=null;
+let expenses=[];
+let items=[], moves=[], settings={vat:false,rate:0,cur:"KRW",vatRate:10}, cur=null, C=null;
+const CUR=()=>settings.cur==="VND"?"VND":"KRW";
+const symOf=c=>c==="VND"?"₫":"₩";
+const SYM=()=>symOf(CUR());
+const VR=()=>(settings.vatRate>0?settings.vatRate:10)/100;
 const vatOn=()=>!!settings.vat;
-const netOf=(it,gross)=>vatOn()&&!(it&&it.taxFree)?gross/1.1:gross;
+const netOf=(it,gross)=>vatOn()&&!(it&&it.taxFree)?gross/(1+VR()):gross;
 
 // ---------- encryption (giống Ttokttok) ----------
 const enc=new TextEncoder(), dec=new TextDecoder();
@@ -440,7 +477,7 @@ function putShops(a){localStorage.setItem(SHOPS,JSON.stringify(a));}
 let saving=Promise.resolve();
 function persist(){
   if(!cur)return Promise.resolve();
-  const snap={v:1,items:items.slice(),moves:moves.slice(),settings:{...settings}},id=cur.id,key=cur.key;
+  const snap={v:1,items:items.slice(),moves:moves.slice(),expenses:expenses.slice(),settings:{...settings}},id=cur.id,key=cur.key;
   saving=saving.then(async()=>{const {iv,ct}=await seal(key,snap);const a=getShops(),r=a.find(x=>x.id===id);if(!r)return;
     r.iv=iv;r.ct=ct;r.updatedAt=Date.now();putShops(a);})
    .catch(()=>{say("Không lưu được. Máy có thể đã hết bộ nhớ cho trình duyệt.",true);});
@@ -448,9 +485,14 @@ function persist(){
 function cleanItem(x){if(!x||typeof x!=="object")return null;return{id:String(x.id||newId()),name:String(x.name||"").slice(0,80)||"Mặt hàng",cat:String(x.cat||"Khác").slice(0,40),
   unit:String(x.unit||"").slice(0,15),barcode:String(x.barcode||"").replace(/\s/g,"").slice(0,32),cost:Math.abs(Number(x.cost))||0,price:Math.abs(Number(x.price))||0,min:Math.abs(Number(x.min))||0,taxFree:!!x.taxFree,createdAt:Number(x.createdAt)||0};}
 function cleanMove(x){if(!x||typeof x!=="object"||!["in","sale","loss"].includes(x.type))return null;return{id:String(x.id||newId()),itemId:String(x.itemId||""),type:x.type,
-  qty:Math.abs(Number(x.qty))||0,price:Math.abs(Number(x.price))||0,date:String(x.date||today()),exp:String(x.exp||""),note:String(x.note||"").slice(0,120),orig:x.orig&&typeof x.orig==="object"?{cur:x.orig.cur==="VND"?"VND":"KRW",unit:Math.abs(Number(x.orig.unit))||0,rate:Math.abs(Number(x.orig.rate))||0,extra:Math.abs(Number(x.orig.extra))||0,inclVat:!!x.orig.inclVat}:null,createdAt:Number(x.createdAt)||0};}
+  qty:Math.abs(Number(x.qty))||0,price:Math.abs(Number(x.price))||0,date:String(x.date||today()),exp:String(x.exp||""),note:String(x.note||"").slice(0,120),orig:x.orig&&typeof x.orig==="object"?{cur:x.orig.cur==="VND"?"VND":"KRW",home:x.orig.home==="VND"?"VND":"KRW",unit:Math.abs(Number(x.orig.unit))||0,rate:Math.abs(Number(x.orig.rate))||0,extra:Math.abs(Number(x.orig.extra))||0,inclVat:!!x.orig.inclVat}:null,createdAt:Number(x.createdAt)||0};}
 
 // ---------- tính toán: tồn kho theo lô, hàng hết hạn trước xuất trước ----------
+const VAT_KIND="VAT nhập khẩu (được trừ lại)";
+const EXP_KINDS=["Vận chuyển","Thuế nhập khẩu · hải quan","Tiền thuê","Điện nước","Lương","Bao bì · túi","Khác",VAT_KIND];
+const isVatExp=e=>e.kind===VAT_KIND;
+function cleanExp(x){if(!x||typeof x!=="object")return null;const a=Math.abs(Number(x.amount))||0;if(!a)return null;
+  return{id:String(x.id||newId()),kind:String(x.kind||"Khác").slice(0,40),amount:a,date:String(x.date||today()),note:String(x.note||"").slice(0,120),createdAt:Number(x.createdAt)||0};}
 function compute(){
   const S={};items.forEach(i=>S[i.id]={stock:0,batches:[],sold:0,rev:0});
   const cogs={};
@@ -470,7 +512,14 @@ function compute(){
   let paid=0;for(const m of moves){if(m.type!=="sale"||!m.date.startsWith(ym))continue;const itx=items.find(i=>i.id===m.itemId),g=m.qty*m.price,n=netOf(itx,g);paid+=g;rev+=n;cg+=cogs[m.id]||0;
     top[m.itemId]=top[m.itemId]||{qty:0,rev:0};top[m.itemId].qty+=m.qty;top[m.itemId].rev+=n;}
   expiring.sort((a,b)=>a.days-b.days);
-  C={S,cogs,value,expiring,rev,paid,vatOut:paid-rev,gross:rev-cg,top};
+  const exm=expenses.filter(e=>!isVatExp(e)&&e.date.startsWith(ym)).reduce((a,e)=>a+e.amount,0);
+  const y=+ym.slice(0,4),qn=Math.floor((+ym.slice(5)-1)/3),q0=y+"-"+pad(qn*3+1),q1=y+"-"+pad(qn*3+3),inQ=d=>{const k=(d||"").slice(0,7);return k>=q0&&k<=q1;};
+  let vOut=0,vIn=0;const vImp=expenses.filter(e=>isVatExp(e)&&inQ(e.date)).reduce((a,e)=>a+e.amount,0);
+  if(vatOn())for(const m of moves){if(!inQ(m.date))continue;const itx=items.find(i=>i.id===m.itemId);if(!itx||itx.taxFree)continue;
+    if(m.type==="sale"){const g=m.qty*m.price;vOut+=g-netOf(itx,g);}
+    else if(m.type==="in"&&!(m.orig&&m.orig.cur!==(m.orig.home||"KRW")))vIn+=m.qty*m.price*VR();}
+  const vat={q:qn+1,from:qn*3+1,to:qn*3+3,y,out:vOut,inDom:vIn,imp:vImp,due:vOut-vIn-vImp};
+  C={S,cogs,value,expiring,rev,paid,vatOut:paid-rev,gross:rev-cg,top,exm,net:rev-cg-exm,vat};
 }
 const status=it=>{const s=C.S[it.id].stock;return s<=0?"out":(it.min>0&&s<=it.min?"low":"ok");};
 function pill(it){const s=C.S[it.id].stock,el=document.createElement("span"),st=status(it);el.className="pill"+(st==="ok"?"":" "+st);
@@ -488,14 +537,40 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.datase
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",String(x===b)));
   ["home","items","moves"].forEach(k=>$("tab-"+k).hidden=k!==tab);say("");render();});
 
-function render(){compute();renderHome();renderItems();renderMoves();}
+function render(){compute();renderHome();renderItems();renderMoves();renderExp();}
+let exKind=EXP_KINDS[0];
+function renderExpChips(){const ch=$("expChips");ch.textContent="";if(exKind===VAT_KIND&&!vatOn())exKind=EXP_KINDS[0];EXP_KINDS.filter(k=>k!==VAT_KIND||vatOn()).forEach(k=>{const b=document.createElement("button");b.type="button";b.textContent=k;
+  b.setAttribute("aria-pressed",String(k===exKind));b.onclick=()=>{exKind=k;renderExpChips();updExp();};ch.append(b);});}
+function updExp(){$("exSave").disabled=!(won($("exAmt").value)>0);$("exVatHint").hidden=!vatOn();}
+$("exAmt").addEventListener("input",()=>{const v=won($("exAmt").value);$("exAmt").value=v?fmt(v):"";updExp();});
+$("expForm").addEventListener("submit",async ev=>{ev.preventDefault();const a=won($("exAmt").value);if(!(a>0))return;
+  expenses.push(cleanExp({id:newId(),kind:exKind,amount:a,date:$("exDate").value||today(),note:$("exNote").value.trim(),createdAt:Date.now()}));
+  say(exKind===VAT_KIND?"Đã ghi VAT nhập khẩu "+fmt(a)+" "+SYM()+". Khoản này không trừ vào lãi, xem ở thẻ VAT trong Tổng quan.":"Đã ghi chi phí "+exKind.toLowerCase()+": "+fmt(a)+" "+SYM()+".");$("exAmt").value="";$("exNote").value="";updExp();render();await persist();});
+function renderExp(){updExp();const ul=$("expList");ul.textContent="";
+  const list=[...expenses].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt).slice(0,40);
+  if(!list.length){emptyLi(ul,"Chưa ghi chi phí nào.");return;}
+  list.forEach(e=>{const l=document.createElement("li");const t=document.createElement("div");t.className="t";
+    const n=document.createElement("div");n.className="n";n.textContent=e.kind+" · "+fmt(e.amount)+" "+SYM();if(isVatExp(e)){const tg=document.createElement("span");tg.className="tag in";tg.style.marginLeft="6px";tg.textContent="Không tính là chi phí";n.append(tg);}
+    const d=document.createElement("div");d.className="d";d.textContent=dmy(e.date)+(e.note?" · "+e.note:"");t.append(n,d);
+    const del=document.createElement("button");del.type="button";del.className="del";del.textContent="Xoá";del.setAttribute("aria-label","Xoá chi phí "+e.kind);
+    del.onclick=async()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent="Chắc chắn?";setTimeout(()=>{del.classList.remove("sure");del.textContent="Xoá";},4000);return;}
+      expenses=expenses.filter(x=>x.id!==e.id);render();await persist();say("Đã xoá một khoản chi phí.");};
+    l.append(t,del);ul.append(l);});}
 
 // ---------- tổng quan ----------
 function renderHome(){
-  $("kValue").textContent=fmt(C.value)+" ₩";$("kItems").textContent=fmt(items.length);
+  $("kValue").textContent=fmt(C.value)+""+" "+SYM()+"";$("kItems").textContent=fmt(items.length);
   const low=items.filter(i=>status(i)!=="ok").sort((a,b)=>C.S[a.id].stock-C.S[b.id].stock);
   $("kLow").textContent=fmt(low.length);$("kLow").className="v num"+(low.length?" minus":"");
-  $("kRev").textContent=fmt(C.rev);$("kRevH").textContent=vatOn()?"Chưa gồm VAT · khách trả "+fmt(C.paid)+", VAT thu hộ "+fmt(C.vatOut):"Doanh thu";$("kGross").textContent=(C.gross<0?"−":"")+fmt(Math.abs(C.gross));$("kGross").className="v num "+(C.gross>=0?"plus":"minus");
+  const hasVat=vatOn()||C.vat.imp>0;$("vatCard").hidden=!hasVat;
+  if(hasVat){const v=C.vat,S=" "+SYM();$("vatTitle").textContent="VAT quý "+v.q+" (tháng "+v.from+"–"+v.to+"/"+v.y+")";
+    const ul=$("vatList");ul.textContent="";
+    ul.append(li("VAT thu hộ từ khách","Phần VAT trong tiền khách trả",fmt(v.out)+S));
+    ul.append(li("VAT đã trả khi nhập hàng trong nước","Ước tính theo giá nhập chưa VAT",fmt(v.inDom)+S));
+    ul.append(li("VAT nhập khẩu đã trả hải quan","Ghi ở mục Chi phí khác",fmt(v.imp)+S));
+    const due=document.createElement("span");due.className="pill "+(v.due>0?"low":"");due.textContent=fmt(Math.abs(v.due))+S;
+    ul.append(li(v.due>=0?"Ước tính phải nộp":"Ước tính được trừ / hoàn lại",v.due>=0?"Thu hộ − đã trả":"Đã trả nhiều hơn thu hộ",due));}
+  $("kExp").textContent=fmt(C.exm);$("kNet").textContent=(C.net<0?"−":"")+fmt(Math.abs(C.net));$("kNet").className="v num "+(C.net>=0?"plus":"minus");$("kRev").textContent=fmt(C.rev);$("kRevH").textContent=vatOn()?"Chưa gồm VAT · khách trả "+fmt(C.paid)+", VAT thu hộ "+fmt(C.vatOut):"Doanh thu";$("kGross").textContent=(C.gross<0?"−":"")+fmt(Math.abs(C.gross));$("kGross").className="v num "+(C.gross>=0?"plus":"minus");
   const ul=$("lowList");ul.textContent="";
   if(!items.length)emptyLi(ul,"Chưa có mặt hàng nào. Vào tab \"Mặt hàng\" để thêm mặt hàng đầu tiên.");
   else if(!low.length)emptyLi(ul,"Hàng nào cũng còn đủ. Đặt mức \"Báo khi còn dưới\" cho từng mặt hàng để app nhắc.");
@@ -508,7 +583,7 @@ function renderHome(){
   const tp=$("topList");tp.textContent="";
   const arr=Object.entries(C.top).map(([id,v])=>({it:items.find(i=>i.id===id),...v})).filter(x=>x.it).sort((a,b)=>b.rev-a.rev).slice(0,5);
   if(!arr.length)emptyLi(tp,"Tháng này chưa ghi khoản bán nào.");
-  arr.forEach(x=>tp.append(li(x.it.name,"Đã bán "+fq(x.qty)+(x.it.unit?" "+x.it.unit:""),fmt(x.rev)+" ₩")));
+  arr.forEach(x=>tp.append(li(x.it.name,"Đã bán "+fq(x.qty)+(x.it.unit?" "+x.it.unit:""),fmt(x.rev)+""+" "+SYM()+"")));
 }
 
 // ---------- mặt hàng ----------
@@ -528,7 +603,7 @@ function renderItems(){
   const ul=$("itemList");ul.textContent="";
   if(!items.length)emptyLi(ul,"Chưa có mặt hàng nào. Điền ô bên dưới để thêm mặt hàng đầu tiên.");
   else if(!list.length)emptyLi(ul,"Không tìm thấy mặt hàng nào.");
-  list.forEach(it=>{const l=li(it.name,it.cat+" · bán "+fmt(it.price)+" ₩"+(it.barcode?" · "+it.barcode:""),pill(it),"itemrow");l.onclick=()=>openItem(it.id);ul.append(l);});
+  list.forEach(it=>{const l=li(it.name,it.cat+" · bán "+fmt(it.price)+""+" "+SYM()+""+(it.barcode?" · "+it.barcode:""),pill(it),"itemrow");l.onclick=()=>openItem(it.id);ul.append(l);});
 }
 $("search").addEventListener("input",renderItems);
 $("search").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("search").value.trim();const it=items.find(i=>i.barcode&&i.barcode===v);if(it)openItem(it.id);}});
@@ -542,7 +617,7 @@ function openItem(id){const it=items.find(i=>i.id===id);if(!it)return;
   editId=id;$("itTaxFree").checked=!!it.taxFree;$("itTaxWrap").hidden=!vatOn();$("itName").value=it.name;$("itCat").value=it.cat;$("itUnit").value=it.unit;$("itBarcode").value=it.barcode;
   $("itCost").value=it.cost?fmt(it.cost):"";$("itPrice").value=it.price?fmt(it.price):"";$("itMin").value=it.min||"";
   $("itStockWrap").hidden=true;$("itExpWrap").hidden=true;
-  const s=C.S[id];$("itInfo").textContent="Đang có "+fq(s.stock)+(it.unit?" "+it.unit:"")+", trị giá "+fmt(s.value)+" ₩ theo giá nhập. Muốn thêm hay bớt số lượng, dùng tab \"Nhập · Bán\".";
+  const s=C.S[id];$("itInfo").textContent="Đang có "+fq(s.stock)+(it.unit?" "+it.unit:"")+", trị giá "+fmt(s.value)+""+" "+SYM()+" theo giá nhập. Muốn thêm hay bớt số lượng, dùng tab \"Nhập · Bán\".";
   $("itemFormTitle").textContent="Sửa: "+it.name;$("itSave").textContent="Lưu thay đổi";$("itCancel").hidden=false;$("itDelete").hidden=false;$("itErr").textContent="";delArm(false);
   $("itemForm").scrollIntoView({behavior:"smooth",block:"start"});}
 $("itCancel").onclick=resetItemForm;
@@ -571,20 +646,23 @@ const HINTS={in:"Hàng về: số lượng được cộng vào kho. Giá là gi
 document.querySelectorAll(".seg button[data-t]").forEach(b=>b.onclick=()=>{mvType=b.dataset.t;document.querySelectorAll(".seg button[data-t]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));prefillPrice();setMoveUi();});
 let mvCur="KRW";
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{mvCur=b.dataset.c;document.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));prefillPrice();setMoveUi();});
-function lastVnd(id){const m=[...moves].filter(x=>x.itemId===id&&x.type==="in"&&x.orig&&x.orig.cur==="VND").sort((a,b)=>b.createdAt-a.createdAt)[0];return m?m.orig.unit:0;}
+const isForeign=()=>mvType==="in"&&mvCur!==CUR();
+function lastForeign(id){const m=[...moves].filter(x=>x.itemId===id&&x.type==="in"&&x.orig&&x.orig.cur===mvCur&&x.orig.cur!==(x.orig.home||"KRW")).sort((a,b)=>b.createdAt-a.createdAt)[0];return m?m.orig.unit:0;}
 function prefillPrice(){const it=items.find(i=>i.id===picked);if(!it){$("mvPrice").value="";return;}
-  const p=mvType==="in"?(mvCur==="VND"?lastVnd(it.id):it.cost):it.price;$("mvPrice").value=p?fmt(p):"";}
-function setMoveUi(){const isIn=mvType==="in",vnd=isIn&&mvCur==="VND",it=items.find(i=>i.id===picked);
+  const p=mvType==="in"?(isForeign()?lastForeign(it.id):it.cost):it.price;$("mvPrice").value=p?fmt(p):"";}
+function setMoveUi(){const isIn=mvType==="in",fx=isForeign(),it=items.find(i=>i.id===picked),S=SYM();
   $("moveHint").textContent=HINTS[mvType];$("mvExpWrap").hidden=!isIn;$("mvPriceLbl").hidden=mvType==="loss";
-  $("curBox").hidden=!isIn;$("rateBox").hidden=!vnd;$("mvExtraWrap").hidden=!isIn;
-  $("mvVatWrap").hidden=!(isIn&&!vnd&&vatOn()&&!(it&&it.taxFree));
-  if(vnd&&!$("mvRate").value&&settings.rate)$("mvRate").value=String(settings.rate);
-  $("mvPriceLbl").firstChild.textContent=isIn?(vnd?"Giá mua / 1 đơn vị (₫)":(vatOn()?"Giá nhập / 1 đơn vị (₩, chưa VAT)":"Giá nhập / 1 đơn vị (₩)")):(vatOn()&&!(it&&it.taxFree)?"Giá bán / 1 đơn vị (₩, khách trả, đã gồm VAT)":"Giá bán / 1 đơn vị (₩)");
-  $("mvNote").placeholder=isIn?(vnd?"VD: lô hàng gửi từ TP.HCM":"VD: nhập từ chợ Garak"):mvType==="sale"?"VD: khách quen":"VD: hết hạn, móp hộp";
+  $("curBox").hidden=!isIn;$("rateBox").hidden=!fx;$("mvExtraWrap").hidden=true;$("mvExtra").value="";
+  $("mvVatWrap").hidden=!(isIn&&!fx&&vatOn()&&!(it&&it.taxFree));
+  if(fx&&!$("mvRate").value&&settings.rate)$("mvRate").value=String(settings.rate);
+  $("mvPriceLbl").firstChild.textContent=isIn?(fx?"Giá mua / 1 đơn vị ("+symOf(mvCur)+")":(vatOn()?"Giá nhập / 1 đơn vị ("+S+", chưa VAT)":"Giá nhập / 1 đơn vị ("+S+")")):(vatOn()&&!(it&&it.taxFree)?"Giá bán / 1 đơn vị ("+S+", khách trả, đã gồm VAT)":"Giá bán / 1 đơn vị ("+S+")");
+  $("mvNote").placeholder=isIn?(mvCur==="VND"?"VD: lô hàng mua ở TP.HCM":"VD: nhập từ chợ Garak"):mvType==="sale"?"VD: khách quen":"VD: hết hạn, móp hộp";
   $("mvSave").textContent=isIn?"Ghi nhập hàng":mvType==="sale"?"Ghi bán":"Ghi bỏ hàng";updMove();}
 function unitCost(){const q=qty($("mvQty").value),p=won($("mvPrice").value),ex=won($("mvExtra").value),r=qty($("mvRate").value);
-  if(mvCur==="VND"){if(!(r>0))return null;let b=p/r;return{unit:Math.round((b+(q>0?ex/q:0))*100)/100,base:b,extra:ex,rate:r,raw:p};}
-  let b=p;if(!$("mvVatWrap").hidden&&$("mvInclVat").checked)b=p/1.1;return{unit:Math.round((b+(q>0?ex/q:0))*100)/100,base:b,extra:ex,rate:0,raw:p};}
+  let b=p,rate=0;
+  if(isForeign()){if(!(r>0))return null;rate=r;b=CUR()==="KRW"?p/r:p*r;}
+  else if(!$("mvVatWrap").hidden&&$("mvInclVat").checked)b=p/(1+VR());
+  return{unit:Math.round((b+(q>0?ex/q:0))*100)/100,base:b,extra:ex,rate,raw:p};}
 $("rateFetch").onclick=async()=>{const b=$("rateFetch");b.disabled=true;$("rateInfo").textContent="Đang lấy tỷ giá…";
   try{const r=await fetch("https://open.er-api.com/v6/latest/KRW");const j=await r.json();const v=Number(j&&j.rates&&j.rates.VND);if(!(v>0))throw 0;
     const rv=Math.round(v*100)/100;$("mvRate").value=String(rv);
@@ -605,7 +683,7 @@ function showSugg(){const q=$("mvSearch").value.trim().toLowerCase(),box=$("sugg
   list.forEach(it=>{const b=document.createElement("button");b.type="button";const a=document.createElement("span");a.textContent=it.name;b.append(a,pill(it));b.onclick=()=>pick(it.id);box.append(b);});
   box.hidden=false;}
 function pick(id){const it=items.find(i=>i.id===id);if(!it)return;picked=id;$("pickBox").hidden=true;$("pickedBox").hidden=false;$("sugg").hidden=true;
-  $("pickedName").textContent=it.name;$("pickedInfo").textContent="Đang có "+fq(C.S[id].stock)+(it.unit?" "+it.unit:"")+" · nhập "+fmt(it.cost)+" ₩ · bán "+fmt(it.price)+" ₩";
+  $("pickedName").textContent=it.name;$("pickedInfo").textContent="Đang có "+fq(C.S[id].stock)+(it.unit?" "+it.unit:"")+" · nhập "+fmt(it.cost)+""+" "+SYM()+" · bán "+fmt(it.price)+""+" "+SYM()+"";
   prefillPrice();setMoveUi();$("mvQty").focus();}
 function unpick(){picked=null;$("pickBox").hidden=false;$("pickedBox").hidden=true;$("mvSearch").value="";$("sugg").hidden=true;updMove();}
 $("pickClear").onclick=()=>{unpick();$("mvSearch").focus();};
@@ -613,30 +691,32 @@ $("mvSearch").addEventListener("input",showSugg);
 $("mvSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("mvSearch").value.trim();
   const it=items.find(i=>i.barcode&&i.barcode===v)||(items.filter(i=>i.name.toLowerCase().includes(v.toLowerCase())).length===1?items.find(i=>i.name.toLowerCase().includes(v.toLowerCase())):null);if(it)pick(it.id);}});
 ["mvQty","mvPrice"].forEach(i=>$(i).addEventListener("input",updMove));
-function updMove(){const q=qty($("mvQty").value),p=won($("mvPrice").value),it=items.find(i=>i.id===picked);
+function updMove(){const q=qty($("mvQty").value),p=won($("mvPrice").value),it=items.find(i=>i.id===picked),S=SYM();
   const uc=mvType==="in"?unitCost():null;
-  $("mvSave").disabled=!(it&&q>0&&(mvType!=="in"||mvCur!=="VND"||(uc&&uc.rate>0)));
+  $("mvSave").disabled=!(it&&q>0&&(!isForeign()||(uc&&uc.rate>0)));
   if(!it||!(q>0)){$("mvPreview").textContent="";return;}
-  const st=C.S[it.id].stock,after=mvType==="in"?st+q:st-q,u=it.unit?" "+it.unit:"";
+  const st=C.S[it.id].stock,after=mvType==="in"?st+q:st-q,u=it.unit?" "+it.unit:"",per="/"+(it.unit||"đơn vị");
   let t=(mvType==="in"?"Kho: ":"Kho còn: ")+fq(st)+" → "+fq(after)+u;
   if(mvType==="in"){
-    if(mvCur==="VND"&&!(uc&&uc.rate>0))t+=" · Hãy điền tỷ giá";
-    else if(uc&&(uc.raw||uc.extra)){t+=" · giá vốn "+fmt(uc.unit)+" ₩/"+(it.unit||"đơn vị");
-      const parts=[];if(mvCur==="VND")parts.push(fmt(uc.raw)+" ₫ ÷ "+uc.rate+" = "+fmt(uc.base)+" ₩");else if(uc.base!==uc.raw)parts.push("đã trừ VAT "+fmt(uc.raw-uc.base)+" ₩");
-      if(uc.extra)parts.push("cộng phí "+fmt(uc.extra/q)+" ₩/"+(it.unit||"đơn vị"));
-      if(parts.length)t+=" ("+parts.join(", ")+")";t+=" · cả lô "+fmt(uc.unit*q)+" ₩";}}
-  if(mvType==="sale"&&p){t+=" · khách trả "+fmt(q*p)+" ₩";const n=netOf(it,q*p);if(n!==q*p)t+=" (VAT "+fmt(q*p-n)+" ₩)";}
+    if(isForeign()&&!(uc&&uc.rate>0))t+=" · Hãy điền tỷ giá";
+    else if(uc&&(uc.raw||uc.extra)){t+=" · giá vốn "+fmt(uc.unit)+" "+S+per;
+      const parts=[];
+      if(isForeign())parts.push(CUR()==="KRW"?fmt(uc.raw)+" ₫ ÷ "+uc.rate+" = "+fmt(uc.base)+" ₩":fmt(uc.raw)+" ₩ × "+uc.rate+" = "+fmt(uc.base)+" ₫");
+      else if(uc.base!==uc.raw)parts.push("đã trừ VAT "+fmt(uc.raw-uc.base)+" "+S);
+      if(uc.extra)parts.push("cộng phí "+fmt(uc.extra/q)+" "+S+per);
+      if(parts.length)t+=" ("+parts.join(", ")+")";t+=" · cả lô "+fmt(uc.unit*q)+" "+S;}}
+  if(mvType==="sale"&&p){t+=" · khách trả "+fmt(q*p)+" "+S;const n=netOf(it,q*p);if(n!==q*p)t+=" (VAT "+fmt(q*p-n)+" "+S+")";}
   if(mvType!=="in"&&after<0)t+=" · Lưu ý: bán nhiều hơn số đang có trong sổ";
   $("mvPreview").textContent=t;}
 $("moveForm").addEventListener("submit",async ev=>{ev.preventDefault();const it=items.find(i=>i.id===picked),q=qty($("mvQty").value);if(!it||!(q>0))return;
   let p=mvType==="loss"?0:won($("mvPrice").value),orig=null;
-  if(mvType==="in"){const uc=unitCost();if(!uc)return;p=uc.unit;orig={cur:mvCur,unit:uc.raw,rate:uc.rate,extra:uc.extra,inclVat:mvCur==="KRW"&&!$("mvVatWrap").hidden&&$("mvInclVat").checked};
-    if(mvCur==="VND")settings.rate=uc.rate;}
+  if(mvType==="in"){const uc=unitCost();if(!uc)return;p=uc.unit;orig={cur:mvCur,home:CUR(),unit:uc.raw,rate:uc.rate,extra:uc.extra,inclVat:!isForeign()&&!$("mvVatWrap").hidden&&$("mvInclVat").checked};
+    if(isForeign())settings.rate=uc.rate;}
   moves.push(cleanMove({id:newId(),itemId:it.id,type:mvType,qty:q,price:p,orig,date:$("mvDate").value||today(),exp:mvType==="in"?$("mvExp").value:"",note:$("mvNote").value.trim(),createdAt:Date.now()}));
   if(mvType==="in"&&p&&p!==it.cost)it.cost=p;
   const lbl=mvType==="in"?"Đã nhập ":mvType==="sale"?"Đã bán ":"Đã bỏ ";
   say(lbl+fq(q)+(it.unit?" "+it.unit:"")+" "+it.name+".");
-  $("mvQty").value="";$("mvNote").value="";$("mvExp").value="";$("mvExtra").value="";$("mvInclVat").checked=false;unpick();render();await persist();$("mvSearch").focus({preventScroll:true});});
+  $("mvQty").value="";$("mvNote").value="";$("mvExp").value="";$("mvExtra").value="";$("mvInclVat").checked=false;mvCur=CUR();document.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.c===mvCur)));unpick();setMoveUi();render();await persist();$("mvSearch").focus({preventScroll:true});});
 function renderMoves(){const ul=$("moveList");ul.textContent="";
   const list=[...moves].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt).slice(0,60);
   if(!list.length){emptyLi(ul,"Chưa có lần nhập hay bán nào.");return;}
@@ -645,7 +725,7 @@ function renderMoves(){const ul=$("moveList");ul.textContent="";
     const n=document.createElement("div");n.className="n";const tg=document.createElement("span");tg.className="tag "+m.type;tg.textContent=m.type==="in"?"Nhập":m.type==="sale"?"Bán":"Bỏ";
     n.append(tg,document.createTextNode(it.name));
     const d=document.createElement("div");d.className="d";
-    const o=m.orig;d.textContent=dmy(m.date)+" · "+(m.type==="in"?"+":"−")+fq(m.qty)+u+(o&&o.cur==="VND"?" × "+fmt(o.unit)+" ₫ (1 ₩ = "+o.rate+" ₫)":"")+(m.price?(o&&o.cur==="VND"?" → ":" × ")+fmt(m.price)+" ₩":"")+(o&&o.extra?" · phí "+fmt(o.extra)+" ₩":"")+(m.exp?" · hạn "+dmy(m.exp):"")+(m.note?" · "+m.note:"");
+    const o=m.orig,ofx=o&&o.cur!==(o.home||"KRW");d.textContent=dmy(m.date)+" · "+(m.type==="in"?"+":"−")+fq(m.qty)+u+(ofx?" × "+fmt(o.unit)+" "+symOf(o.cur)+" (1 ₩ = "+o.rate+" ₫)":"")+(m.price?(ofx?" → ":" × ")+fmt(m.price)+""+" "+SYM()+"":"")+(o&&o.extra?" · phí "+fmt(o.extra)+""+" "+SYM()+"":"");
     t.append(n,d);
     const del=document.createElement("button");del.type="button";del.className="del";del.textContent="Xoá";del.setAttribute("aria-label","Xoá dòng "+it.name);
     del.onclick=async()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent="Chắc chắn?";setTimeout(()=>{del.classList.remove("sure");del.textContent="Xoá";},4000);return;}
@@ -674,7 +754,7 @@ const slug=n=>n.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").repla
 const csvq=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
 function csv(rows){return "﻿"+rows.map(r=>r.map(v=>typeof v==="number"?v:csvq(v)).join(",")).join("\n");}
 const shopName=()=>getShops().find(x=>x.id===cur?.id)?.name||"cua-hang";
-$("expCsv").onclick=()=>{compute();const rows=[["Tên","Nhóm","Đơn vị","Mã vạch","Đang có","Báo khi dưới","Giá nhập (₩)","Giá bán (₩)","Trị giá tồn (giá nhập)","Cần nhập","Miễn VAT"]];
+$("expCsv").onclick=()=>{compute();const rows=[["Tên","Nhóm","Đơn vị","Mã vạch","Đang có","Báo khi dưới","Giá nhập ("+SYM()+")","Giá bán ("+SYM()+")","Trị giá tồn (giá nhập)","Cần nhập","Miễn VAT"]];
   [...items].sort((a,b)=>a.cat.localeCompare(b.cat,"vi")||a.name.localeCompare(b.name,"vi")).forEach(i=>{const s=C.S[i.id];
     rows.push([i.name,i.cat,i.unit,i.barcode?"'"+i.barcode:"",s.stock,i.min,i.cost,i.price,Math.round(s.value),status(i)==="ok"?"":"Cần nhập",i.taxFree?"Có":""]);});
   dl("cho-moi-"+slug(shopName())+"-hang-hoa-"+today()+".csv",csv(rows),"text/csv");};
@@ -706,18 +786,30 @@ $("rcCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("rcCode"
 $("rcDone").onclick=()=>{$("rcCode").textContent="";const f=rcNext;rcNext=null;if(f)f();};
 function enterApp(rec,key,raw,data){cur={id:rec.id,key,raw};
   items=(Array.isArray(data.items)?data.items:[]).map(cleanItem).filter(Boolean);
-  settings={vat:!!(data.settings&&data.settings.vat),rate:Math.abs(Number(data.settings&&data.settings.rate))||0};$("setVat").checked=settings.vat;$("mvRate").value="";
+  expenses=(Array.isArray(data.expenses)?data.expenses:[]).map(cleanExp).filter(Boolean);$("exDate").value=today();exKind=EXP_KINDS[0];renderExpChips();
+  const ds=data.settings||{};settings={vat:!!ds.vat,rate:Math.abs(Number(ds.rate))||0,cur:ds.cur==="VND"?"VND":"KRW",vatRate:Math.abs(Number(ds.vatRate))||10};$("setVat").checked=settings.vat;$("setCur").value=CUR();$("setVatRate").value=String(settings.vatRate);$("mvRate").value="";applyCur();
   const ids=new Set(items.map(i=>i.id));moves=(Array.isArray(data.moves)?data.moves:[]).map(cleanMove).filter(m=>m&&ids.has(m.itemId));
   $("shopTitle").textContent=rec.name;document.title=rec.name+" · Chợ Mới";show("app");say("");
   resetItemForm();unpick();$("mvDate").value=today();$("search").value="";catFilter="";
-  mvCur="KRW";document.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.c==="KRW")));
+  mvCur=CUR();document.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.c===mvCur)));
   document.querySelector('.tabs [data-tab="'+(items.length?"home":"items")+'"]').click();setMoveUi();rcUi();}
-$("setVat").addEventListener("change",async()=>{settings.vat=$("setVat").checked;$("itTaxWrap").hidden=!vatOn();render();setMoveUi();await persist();
+function applyCur(){const k=CUR()==="KRW";document.querySelectorAll(".sym").forEach(e=>e.textContent=SYM());
+  document.querySelectorAll(".vatpct").forEach(e=>e.textContent=String(settings.vatRate||10));
+  $("kValueLbl").textContent=k?"Tiền đang nằm trong kho (재고자산)":"Tiền đang nằm trong kho (hàng tồn kho)";
+  $("kGrossH").textContent=k?"Doanh thu − giá vốn (매출원가)":"Doanh thu − giá vốn hàng bán";
+  $("vatWho").textContent=k?"(부가세 · 법인 hoặc 일반과세자)":"(thuế GTGT)";
+  $("mvExtra").placeholder=k?"Vận chuyển, 관세, phí thông quan…":"Vận chuyển, thuế nhập khẩu, phí hải quan…";
+  $("kValue").textContent=fmt(C?C.value:0)+" "+SYM();}
+$("setCur").addEventListener("change",async()=>{settings.cur=$("setCur").value==="VND"?"VND":"KRW";applyCur();
+  mvCur=CUR();document.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.c===mvCur)));
+  render();setMoveUi();await persist();say("Đã đổi đơn vị tiền sang "+SYM()+".");});
+$("setVatRate").addEventListener("change",async()=>{const v=qty($("setVatRate").value);settings.vatRate=v>0&&v<100?v:10;$("setVatRate").value=String(settings.vatRate);applyCur();render();setMoveUi();await persist();});
+$("setVat").addEventListener("change",async()=>{settings.vat=$("setVat").checked;renderExpChips();$("itTaxWrap").hidden=!vatOn();render();setMoveUi();await persist();
   say(settings.vat?"Đã bật VAT: doanh thu và lãi gộp giờ tính chưa gồm VAT.":"Đã tắt VAT.");});
 function rcUi(){const r=getShops().find(x=>x.id===cur?.id),has=!!(r&&r.rc);$("rcBanner").hidden=has;
   $("rcStatus").textContent=has?"Cửa hàng này đã có mã khôi phục. Tạo mã mới thì mã cũ sẽ không dùng được nữa.":"Cửa hàng này chưa có mã khôi phục. Nhập mật khẩu để tạo.";}
 $("rcBannerBtn").onclick=()=>{$("rcDetails").open=true;$("rcDetails").scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>$("rcNewPw").focus(),300);};
-function lock(){stopScan();cur=null;items=[];moves=[];pickedShop=null;
+function lock(){stopScan();cur=null;items=[];moves=[];expenses=[];pickedShop=null;
   ["pwOld","pwNew","pwNew2","delPw","rcNewPw","rcInput","rcPw","rcPw2"].forEach(id=>$(id).value="");document.querySelectorAll("details.set").forEach(d=>d.open=false);showGate();}
 $("lockBtn").onclick=()=>{persist().then(lock);};
 function tooMany(el){const w=Math.ceil((waitUntil-Date.now())/1000);if(w>0){el.textContent="Sai nhiều lần. Đợi "+w+" giây rồi thử lại.";return true;}return false;}
@@ -743,7 +835,7 @@ $("createForm").addEventListener("submit",async ev=>{ev.preventDefault();const n
   if(getShops().some(r=>r.name.toLowerCase()===name.toLowerCase()))return err("Máy này đã có cửa hàng tên \""+name+"\". Hãy đặt tên khác.");
   if(pw.length<4)return err("Mật khẩu cần ít nhất 4 ký tự.");if(pw!==$("newPw2").value)return err("Hai mật khẩu chưa giống nhau.");
   $("createBtn").disabled=true;err("Đang tạo…");
-  try{const raw=crypto.getRandomValues(new Uint8Array(32)),key=await importDek(raw),code=newRecoveryCode(),data={v:1,items:[],moves:[]};
+  try{const raw=crypto.getRandomValues(new Uint8Array(32)),key=await importDek(raw),code=newRecoveryCode(),data={v:1,items:[],moves:[],settings:{vat:false,rate:0,cur:$("newCur").value==="VND"?"VND":"KRW",vatRate:10}};
     const {iv,ct}=await seal(key,data);
     const rec={id:newId(),v:1,name,pw:await wrapDek(raw,pw),rc:await wrapDek(raw,normRc(code)),iv,ct,createdAt:Date.now(),updatedAt:Date.now()};
     const a=getShops();a.push(rec);putShops(a);["newName","newPw","newPw2"].forEach(id=>$(id).value="");err("");
@@ -768,7 +860,7 @@ $("pwForm").addEventListener("submit",async ev=>{ev.preventDefault();const e=t=>
 $("rcNewForm").addEventListener("submit",async ev=>{ev.preventDefault();const e=t=>{$("rcNewErr").textContent=t;};if(!cur)return;
   e("Đang kiểm tra…");let raw;try{raw=await checkPw($("rcNewPw").value);}catch(x){return e("Mật khẩu không đúng.");}
   const code=newRecoveryCode(),a=getShops(),r=a.find(x=>x.id===cur.id);r.rc=await wrapDek(raw,normRc(code));r.updatedAt=Date.now();putShops(a);
-  $("rcNewPw").value="";e("");$("rcDetails").open=false;const key=cur.key,data={items,moves,settings};
+  $("rcNewPw").value="";e("");$("rcDetails").open=false;const key=cur.key,data={items,moves,expenses,settings};
   showCode(r.name,code,()=>{enterApp(r,key,raw,data);say("Đã tạo mã khôi phục mới.");});});
 $("delForm").addEventListener("submit",async ev=>{ev.preventDefault();const e=t=>{$("delErr").textContent=t;};if(!cur)return;const rec=getShops().find(x=>x.id===cur.id);
   e("Đang kiểm tra…");try{await checkPw($("delPw").value);}catch(x){return e("Mật khẩu không đúng.");}
@@ -776,6 +868,7 @@ $("delForm").addEventListener("submit",async ev=>{ev.preventDefault();const e=t=
 let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();}
   else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000&&(cur||!$("rcScreen").hidden)){rcNext=null;$("rcCode").textContent="";lock();}});
+try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";if(/Ho_Chi_Minh|Saigon/.test(tz))$("newCur").value="VND";}catch(e){}
 if(!(window.crypto&&crypto.subtle)){$("noCrypto").hidden=false;$("createBtn").disabled=true;}
 showGate();
 </script>
