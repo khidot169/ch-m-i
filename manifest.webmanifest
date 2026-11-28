@@ -1,11 +1,11 @@
 {
- "name": "Chợ Mới – Quản lý hàng hoá",
- "short_name": "Chợ Mới",
+ "name": "Ttokttok – Sổ thu chi của quán",
+ "short_name": "Ttokttok",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f1f3f7",
- "theme_color": "#1d4f8f",
+ "background_color": "#eef2ef",
+ "theme_color": "#1f5c43",
  "lang": "vi",
  "icons": [
   {
@@ -17,7 +17,7 @@
    "src": "icon-512.png",
    "sizes": "512x512",
    "type": "image/png",
-   "purpose": "any"
+   "purpose": "any maskable"
   }
  ]
 }
